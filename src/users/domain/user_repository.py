@@ -1,5 +1,8 @@
 from abc import ABC, abstractmethod
+from uuid import UUID
+
 from .user import User
+
 
 class UserRepository(ABC):
     @abstractmethod
@@ -7,21 +10,17 @@ class UserRepository(ABC):
         pass
 
     @abstractmethod
-    def exists_by_email(self, email:str) -> bool:
+    def get_by_id(self, user_id: UUID) -> User | None:
         pass
 
-    # @abstractmethod
-    # def get_by_id(self, user_id: str) -> User | None:
-    #     pass
+    @abstractmethod
+    def get_by_username(self, username: str) -> User | None:
+        pass
 
-    # @abstractmethod
-    # def get_all(self) -> list[User]:
-    #     pass
+    @abstractmethod
+    def get_by_email(self, email: str) -> User | None:
+        pass
 
-    # @abstractmethod
-    # def update(self, user: User) -> None:
-    #     pass
-
-    # @abstractmethod
-    # def delete(self, user_id: str) -> None:
-    #     pass
+    @abstractmethod
+    def count(self) -> int:
+        pass

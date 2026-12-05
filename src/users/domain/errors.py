@@ -1,4 +1,22 @@
 class UserAlreadyExistsError(Exception):
-    def __init__(self, email: str):
-        super().__init__(f"User with email '{email}' already exists")
-        self.email = email
+    pass
+
+
+class InvalidUserError(ValueError):
+    pass
+
+
+class UserNotFoundError(Exception):
+    pass
+
+
+class InvalidCredentialsError(ValueError):
+    pass
+
+
+class InactiveUserError(Exception):
+    pass
+
+
+class AdminRoleMissingError(Exception):
+    pass

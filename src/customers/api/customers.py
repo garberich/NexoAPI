@@ -1,111 +1,95 @@
 from uuid import UUID
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
 
-from customers.schemas.customer import (
-    CreateCustomerRequest,
-    UpdateCustomerRequest,
-    CustomerResponse,
-)
+from fastapi import APIRouter, Depends, HTTPException, status
+
 from customers.application.create_customer import CreateCustomerUseCase
+from customers.application.deactivate_customer import DeactivateCustomerUseCase
 from customers.application.get_customer import GetCustomerUseCase
 from customers.application.list_customers import ListCustomersUseCase
 from customers.application.update_customer import UpdateCustomerUseCase
-from customers.application.deactivate_customer import DeactivateCustomerUseCase
 from customers.domain.errors import CustomerAlreadyExistsError, CustomerNotFoundError
-from infrastructure.db.dependencies import get_db
-from customers.infrastructure.sqlalchemy_customer_repository import (
-    SqlAlchemyCustomerRepository,
+from customers.schemas.customer import (
+    CreateCustomerRequest,
+    CustomerResponse,
+    UpdateCustomerRequest,
 )
+from infrastructure.di import (
+    get_create_customer_use_case,
+    get_deactivate_customer_use_case,
+    get_get_customer_use_case,
+    get_list_customers_use_case,
+    get_update_customer_use_case,
+)
+from security.api.dependencies import require_permission
+from security.domain.permission import Permission
+from users.domain.user import User
 
 router = APIRouter()
 
 
-# ---------- Endpoint ----------
+def _to_response(customer) -> CustomerResponse:
+    return CustomerResponse(
+        id=str(customer.id),
+        name=customer.name,
+        email=customer.email,
+        is_active=customer.is_active,
+    )
+
+
 @router.post("/", response_model=CustomerResponse, status_code=status.HTTP_201_CREATED)
-def create_customer(data: CreateCustomerRequest, db: Session = Depends(get_db)):
-    repo = SqlAlchemyCustomerRepository(db)
-    use_case = CreateCustomerUseCase(repo)
-
+def create_customer(
+    data: CreateCustomerRequest,
+    use_case: CreateCustomerUseCase = Depends(get_create_customer_use_case),
+    _current_user: User = Depends(require_permission(Permission.CUSTOMER_WRITE)),
+):
     try:
-        customer = use_case.execute(data.name, data.email)
-        return CustomerResponse(
-            id=str(customer.id),
-            name=customer.name,
-            email=customer.email,
-            is_active=customer.is_active,
-        )
-
+        return _to_response(use_case.execute(data.name, data.email))
     except CustomerAlreadyExistsError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 
 @router.get("/{customer_id}", response_model=CustomerResponse)
-def get_customer(customer_id: UUID, db: Session = Depends(get_db)):
-    repo = SqlAlchemyCustomerRepository(db)
-    use_case = GetCustomerUseCase(repo)
-
+def get_customer(
+    customer_id: UUID,
+    use_case: GetCustomerUseCase = Depends(get_get_customer_use_case),
+    _current_user: User = Depends(require_permission(Permission.CUSTOMER_READ)),
+):
     try:
-        customer = use_case.execute(customer_id)
-
-        return CustomerResponse(
-            id=str(customer.id),
-            name=customer.name,
-            email=customer.email,
-            is_active=customer.is_active,
-        )
-
+        return _to_response(use_case.execute(customer_id))
     except CustomerNotFoundError as e:
-        raise HTTPException(status_code=404, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
 
 
 @router.get("/", response_model=list[CustomerResponse])
-def list_customers(db: Session = Depends(get_db)):
-    repo = SqlAlchemyCustomerRepository(db)
-    use_case = ListCustomersUseCase(repo)
-    customers = use_case.execute()
-
-    return [
-        CustomerResponse(
-            id=str(c.id),
-            name=c.name,
-            email=c.email,
-            is_active=c.is_active,
-        )
-        for c in customers
-    ]
+def list_customers(
+    use_case: ListCustomersUseCase = Depends(get_list_customers_use_case),
+    _current_user: User = Depends(require_permission(Permission.CUSTOMER_READ)),
+):
+    return [_to_response(customer) for customer in use_case.execute()]
 
 
 @router.put("/{customer_id}", response_model=CustomerResponse)
 def update_customer(
     customer_id: UUID,
     data: UpdateCustomerRequest,
-    db: Session = Depends(get_db),
+    use_case: UpdateCustomerUseCase = Depends(get_update_customer_use_case),
+    _current_user: User = Depends(require_permission(Permission.CUSTOMER_WRITE)),
 ):
-    repo = SqlAlchemyCustomerRepository(db)
-    use_case = UpdateCustomerUseCase(repo)
-
     try:
-        customer = use_case.execute(customer_id, data.name, data.email)
-
-        return CustomerResponse(
-            id=str(customer.id),
-            name=customer.name,
-            email=customer.email,
-            is_active=customer.is_active,
-        )
+        return _to_response(use_case.execute(customer_id, data.name, data.email))
     except CustomerNotFoundError as e:
-        raise HTTPException(status_code=404, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
     except CustomerAlreadyExistsError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 
 @router.delete("/{customer_id}", status_code=status.HTTP_204_NO_CONTENT)
-def deactivate_customer(customer_id: UUID, db: Session = Depends(get_db)):
-    repo = SqlAlchemyCustomerRepository(db)
-    use_case = DeactivateCustomerUseCase(repo)
-
+def deactivate_customer(
+    customer_id: UUID,
+    use_case: DeactivateCustomerUseCase = Depends(get_deactivate_customer_use_case),
+    _current_user: User = Depends(require_permission(Permission.CUSTOMER_WRITE)),
+):
     try:
         use_case.execute(customer_id)
     except CustomerNotFoundError as e:
-        raise HTTPException(status_code=404, detail=str(e))
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))

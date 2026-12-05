@@ -68,8 +68,19 @@ src/
 │ ├── application/
 │ ├── domain/
 │ └── infrastructure/
+├── roles/
+│ ├── api/
+│ ├── application/
+│ ├── domain/
+│ ├── infrastructure/
+│ └── schemas/
+├── security/
+│ ├── domain/
+│ ├── infrastructure/
+│ └── api/
 ├── infrastructure/
-│ └── db/
+│ ├── db/
+│ └── di.py
 ├── main.py
 tests/
 ├── api/
@@ -110,6 +121,26 @@ The API will be available at:
 http://127.0.0.1:8000
 
 Swagger UI: http://127.0.0.1:8000/docs
+
+### 🔐 Users, roles y permisos
+
+Los endpoints usan **HTTP Basic** con `username` y `password`. Los roles son entidades configurables en `/role/` con `id`, `name`, `description` y `permissions`. Al arrancar se crean los roles por defecto `ADMIN`, `OPERATOR` y `VIEWER`. El primer usuario creado con `POST /user/` recibe el rol `ADMIN`; a partir de ahí, administrar usuarios y roles requiere los permisos `users:*` y `roles:*`.
+
+Permisos disponibles:
+
+- `customers:read`, `customers:write`
+- `users:read`, `users:write`
+- `roles:read`, `roles:write`
+- `orders:read` (las órdenes son inmutables: `orders:write` está en el catálogo, pero el dominio de `Role` lo rechaza).
+
+Un rol no puede eliminarse mientras tenga usuarios asignados. Los cambios de permisos se aplican en la siguiente petición.
+
+### 🧩 Arquitectura
+
+- `security/`: kernel compartido (permisos, puerto `PasswordHasher` y autenticación/autorización HTTP).
+- `roles/`: aggregate `Role` con CRUD y persistencia de permisos.
+- `users/`: aggregate `User` que referencia `role_id` (ya no enum de rol).
+- `infrastructure/di.py`: composition root; los endpoints solo reciben casos de uso inyectados.
 
 ## 🧪 Testing strategy
 

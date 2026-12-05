@@ -1,0 +1,20 @@
+Qué es un Order?
+
+    Ejemplo conceptual (no código):
+
+    Un Order:
+
+        Tiene un id
+        Pertenece a un customer_id
+        Tiene uno o más ítems
+        Tiene un estado (CREATED, CONFIRMED, CANCELLED, etc.)
+        Tiene reglas
+
+🔹 Reglas de negocio (lo más importante)
+
+    Ejemplos típicos:
+
+        No se puede crear una orden para un customer inactivo
+        No se puede modificar una orden confirmada
+        Una orden debe tener al menos un ítem
+        Una orden puede cancelarse solo en ciertos estados

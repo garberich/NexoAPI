@@ -1,11 +1,41 @@
+from uuid import UUID
+
 from pydantic import BaseModel, EmailStr
 
-class UserCreate(BaseModel):
+from users.domain.user_status import UserStatus
+
+
+class CreateUserRequest(BaseModel):
+    username: str
+    password: str
+    email: EmailStr
+    name: str
+    role_id: UUID | None = None
+
+
+class UpdateUserRequest(BaseModel):
+    username: str
     email: EmailStr
     name: str
 
+
+class ChangeStatusRequest(BaseModel):
+    status: UserStatus
+
+
+class ChangeRoleRequest(BaseModel):
+    role_id: UUID
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str
+
+
 class UserResponse(BaseModel):
-    id: str
+    id: UUID
+    username: str
     email: str
-    is_active: bool
     name: str
+    status: UserStatus
+    role_id: UUID
